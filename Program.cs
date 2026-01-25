@@ -10,7 +10,6 @@ using P1.Services;
 using P1.Services.Interfaces;
 using P1.Utilities.Exceptions;
 using P1.Utilities.Middleware;
-using System;
 using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -71,9 +70,12 @@ builder.Services.AddAuthorization();
 builder.Services.AddScoped<IPersonaService, PersonaService>();
 builder.Services.AddScoped<IPersonaRepository, PersonaRepository>();
 builder.Services.AddScoped<IPedidoRepository, PedidoRepository>();
+builder.Services.AddScoped<IRefreshRepository, RefreshRepository>();
 builder.Services.AddScoped<IPedidoService, PedidoService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
-builder.Services.AddScoped<ILoginServices, LoginServices>();
+builder.Services.AddScoped<ILoginService, LoginService>();
+builder.Services.AddScoped<IRegisterService, RegisterService>();
+builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
 
 
 builder.Services.AddControllers();

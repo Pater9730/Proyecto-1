@@ -1,24 +1,30 @@
-﻿using P1.Models;
-using P1.Models.Dtos;
+﻿using P1.Models.Dtos;
 using P1.Repositories.Interfaces;
 using P1.Services.Interfaces;
 using P1.Utilities.Exceptions;
+using P1.Utilities.Mappings;
 
 namespace P1.Services;
 
-public class PedidoService(IPedidoRepository pedidoRepository) : IPedidoService
+public class PedidoService : IPedidoService
 {
-    private readonly IPedidoRepository _pedidoRepository = pedidoRepository;
+    private readonly IPedidoRepository _pedidoRepository;
+
+    public PedidoService(IPedidoRepository pedidoRepository)
+    {
+        _pedidoRepository = pedidoRepository;
+    }
+
     public async Task<IEnumerable<PersonaTopDto>> GetTopFive()
     {
         var pedidos = await _pedidoRepository.GetPedidosLastThirtyDaysAsync();
 
-        var topPersonas = pedidos.Where(p => p.Persona != null) .GroupBy(p => p.Persona!).Select(g => new PersonaTopDto
-            {
-                Nombre = g.Key.Name,
-                CantidadPedidos = g.Count(),
-                Total = g.Sum(x => x.Price) 
-            }).OrderByDescending(p => p.Total).Take(5).ToList();
+        var topPersonas = pedidos.Where(p => p.Persona != null).GroupBy(p => p.Persona!).Select(g => new PersonaTopDto
+        {
+            Nombre = g.Key.Name,
+            CantidadPedidos = g.Count(),
+            Total = g.Sum(x => x.Price)
+        }).OrderByDescending(p => p.Total).Take(5).ToList();
 
         return topPersonas;
     }
@@ -26,15 +32,8 @@ public class PedidoService(IPedidoRepository pedidoRepository) : IPedidoService
     {
         var pedidos = await _pedidoRepository.GetPedidos();
 
-        return pedidos.Select(y => new PedidoDto
-        {
-            Id = y.Id,
-            PersonaId = y.PersonaId,
-            Producto = y.Producto,
-            FechaPedido = y.Fecha,
-            Price = y.Price,
-           
-        });
+        return pedidos.Select(y => y.MapDto());
+
     }
     public async Task<PedidoDto> GetPedidoById(int id)
     {
@@ -44,15 +43,8 @@ public class PedidoService(IPedidoRepository pedidoRepository) : IPedidoService
         {
             throw new ProjectException("El pedido no existe");
         }
-        return new PedidoDto
-        {
-            Id = pedido.Id,
-            PersonaId = pedido.PersonaId,
-            Producto = pedido.Producto,
-            FechaPedido = pedido.Fecha,
-            Price = pedido.Price,
-           
-        };
+        return pedido.MapDto();
+
     }
     public async Task<PedidoDto> Create(CreatePedidoDto pedidodto)
     {
@@ -61,28 +53,12 @@ public class PedidoService(IPedidoRepository pedidoRepository) : IPedidoService
             throw new ProjectException("Debe existir un nombre de producto");
         }
 
-        var pedido = new Pedido
-        {
-            PersonaId = pedidodto.PersonaId,
-            Producto = pedidodto.Producto.Trim(),
-            Fecha = pedidodto.Fecha,
-            Price = pedidodto.Price
+        var pedido = pedidodto.MapToDomain();
 
-
-        };
-        
         var create = await _pedidoRepository.CreatePedido(pedido);
 
-        return new PedidoDto
-        {
-            Id = create.Id,
-            PersonaId = create.PersonaId,
-            Producto = create.Producto.Trim(),
-            FechaPedido = create.Fecha,
-            Price = create.Price
-            
+        return create.MapDto();
 
-        };
 
     }
     public async Task<PedidoDto> Update(int id, UpdatePedidoDto pedidodto)
@@ -92,39 +68,19 @@ public class PedidoService(IPedidoRepository pedidoRepository) : IPedidoService
             throw new ProjectException("Debe existir un nombre de producto");
         }
 
-        var existpedido = await _pedidoRepository.GetPedidoById(id);
+        var existpedido = await _pedidoRepository.GetPedidoById(id) ?? throw new ProjectException("El pedido no existe"); ;
 
-        if (existpedido == null)
-        {
-            throw new ProjectException("El pedido no existe");
-        }
-        
-        existpedido.Producto = pedidodto.Producto.Trim();
-        existpedido.Fecha = pedidodto.Fecha;
-        existpedido.Price = pedidodto.Price;
-
+        existpedido.UpdatePedido(pedidodto);
 
         var update = await _pedidoRepository.UpdatePedido(existpedido);
 
-        return new PedidoDto
-        {
-            Id = update.Id,
-            PersonaId = update.PersonaId,
-            Producto = update.Producto.Trim(),
-            FechaPedido = update.Fecha,
-            Price = update.Price,
-            
-        };
+        return update.MapDto();
     }
+
+
     public async Task Delete(int id)
     {
-        var pedido = await _pedidoRepository.GetPedidoById(id);
-
-        if (pedido == null)
-        {
-            throw new ProjectException("El pedido no existe");
-        }
-
+        var pedido = await _pedidoRepository.GetPedidoById(id) ?? throw new ProjectException("El pedido no existe");
         await _pedidoRepository.DeletePedido(pedido);
     }
 }

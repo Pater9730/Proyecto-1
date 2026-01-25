@@ -15,18 +15,22 @@ namespace P1.Controllers
     [ApiController]
     public sealed class LoginController : ControllerBase
     {
-        private readonly ILoginServices _loginServices;
+        private readonly ILoginService _loginServices;
+        private readonly IRefreshTokenService _refreshTokenService;
+        private readonly IRegisterService _registerService;
 
-        public LoginController(ILoginServices loginServices)
+        public LoginController(ILoginService loginServices, IRefreshTokenService refreshTokenService, IRegisterService registerService)
         {
             _loginServices = loginServices;
+            _refreshTokenService = refreshTokenService;
+            _registerService = registerService;
         }
 
         [HttpPost("register")]
         [AllowAnonymous]
         public async Task<IActionResult> Register([FromBody] RegisterDto dto)
         {
-            await _loginServices.Register(dto);
+            await _registerService.Register(dto);
             return Ok();
         }
 
@@ -40,9 +44,9 @@ namespace P1.Controllers
 
         [HttpPost("refresh")]
         [AllowAnonymous]
-        public async Task<IActionResult> Refresh([FromBody] RefreshDto dto)
+        public async Task<IActionResult> Refresh([FromBody] RefreshTokenDto dto)
         {
-            var result = await _loginServices.Refresh(dto.RefreshToken);
+            var result = await _refreshTokenService.Refresh(dto.RefreshToken);
             return Ok(result);
         }
 
