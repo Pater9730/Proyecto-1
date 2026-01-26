@@ -36,6 +36,4 @@ SOLID Principles: Estricto cumplimiento para facilitar el mantenimiento y las pr
 Identity & Security: Autenticación robusta basada en roles y gestión de tokens
 
 
-🔄 Mapeo Eficiente (DTOs)
-En lugar de usar librerías pesadas, este proyecto utiliza Extension Methods de C#.
 
